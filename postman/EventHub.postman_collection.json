@@ -1,0 +1,219 @@
+{
+  "info": {
+    "name": "EventHub API Collection",
+    "description": "Complete Postman collection for testing EventHub authentication, event management, exact seat-level holds, idempotent booking confirmation, and cancellations.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "organiserToken", "value": "" },
+    { "key": "userToken", "value": "" },
+    { "key": "eventId", "value": "" },
+    { "key": "holdId", "value": "" },
+    { "key": "bookingId", "value": "" },
+    { "key": "idempotencyKey", "value": "postman-confirm-001" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      }
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register Organiser",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Horizon Organiser\",\n  \"email\": \"org@eventhub.test\",\n  \"password\": \"Organiser123!\",\n  \"role\": \"organiser\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Attendee",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alex Buyer\",\n  \"email\": \"alex@eventhub.test\",\n  \"password\": \"User123!\",\n  \"role\": \"user\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alex@eventhub.test\",\n  \"password\": \"User123!\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "item": [
+        {
+          "name": "Create Event (Organiser)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organiserToken}}" }
+            ],
+            "url": "{{baseUrl}}/events",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Neon Symphony Live\",\n  \"description\": \"Audiovisual concert with exact reserved seating\",\n  \"event_date\": \"2027-08-20T20:00:00Z\",\n  \"venue\": \"Grand Symphony Hall\",\n  \"capacity\": 30,\n  \"category\": \"Music\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List Events",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/events"
+          }
+        },
+        {
+          "name": "Get Event Details & Seat Map",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/events/{{eventId}}"
+          }
+        },
+        {
+          "name": "Update Event (Organiser)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organiserToken}}" }
+            ],
+            "url": "{{baseUrl}}/events/{{eventId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"venue\": \"Grand Symphony Hall - Main Stage\",\n  \"capacity\": 40\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Event (Organiser)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{organiserToken}}" }],
+            "url": "{{baseUrl}}/events/{{eventId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Holds & Exact Seats",
+      "item": [
+        {
+          "name": "Hold Exact Seats (seatLabels)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userToken}}" }
+            ],
+            "url": "{{baseUrl}}/events/{{eventId}}/holds",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seatLabels\": [\"A1\", \"A2\"]\n}"
+            }
+          }
+        },
+        {
+          "name": "Hold Seats by Count",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userToken}}" }
+            ],
+            "url": "{{baseUrl}}/events/{{eventId}}/holds",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seatCount\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Hold Details",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/holds/{{holdId}}"
+          }
+        },
+        {
+          "name": "Cancel Hold",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/holds/{{holdId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "Confirm Hold (Idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{userToken}}" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" }
+            ],
+            "url": "{{baseUrl}}/holds/{{holdId}}/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idempotency_key\": \"{{idempotencyKey}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get My Bookings Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/bookings/my"
+          }
+        },
+        {
+          "name": "Get Booking By ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}"
+          }
+        },
+        {
+          "name": "Cancel Booking",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": "{{baseUrl}}/bookings/{{bookingId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+const API_BASE = import.meta.env.VITE_API_URL || '/api';
+
+export function getStoredToken() {
+  return localStorage.getItem('eventhub_token');
+}
+
+export function setStoredToken(token) {
+  if (token) {
+    localStorage.setItem('eventhub_token', token);
+  } else {
+    localStorage.removeItem('eventhub_token');
+  }
+}
+
+export function getOrCreateHoldIdempotencyKey(holdId) {
+  const storageKey = `eventhub_idem_${holdId}`;
+  let key = sessionStorage.getItem(storageKey);
+  if (!key) {
+    key =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? `eh-${crypto.randomUUID()}`
+        : `eh-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    sessionStorage.setItem(storageKey, key);
+  }
+  return key;
+}
+
+async function request(path, options = {}) {
+  const token = getStoredToken();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(options.headers || {}),
+  };
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+  });
+
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(payload.error || `Request failed with status ${res.status}`);
+    err.status = res.status;
+    err.details = payload.details;
+    throw err;
+  }
+  return payload;
+}
+
+export const authApi = {
+  register: (data) =>
+    request('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+  login: (data) =>
+    request('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+  me: () => request('/auth/me'),
+};
+
+export const eventsApi = {
+  list: (params = {}) => {
+    const qs = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        qs.set(k, String(v));
+      }
+    });
+    const queryString = qs.toString();
+    return request(`/events${queryString ? `?${queryString}` : ''}`);
+  },
+  getById: (id) => request(`/events/${id}`),
+  create: (data) =>
+    request('/events', { method: 'POST', body: JSON.stringify(data) }),
+  update: (id, data) =>
+    request(`/events/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  remove: (id, mode = 'delete') =>
+    request(`/events/${id}${mode === 'cancel' ? '?mode=cancel' : ''}`, {
+      method: 'DELETE',
+    }),
+};
+
+export const holdsApi = {
+  create: (eventId, payload) =>
+    request(`/events/${eventId}/holds`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getById: (holdId) => request(`/holds/${holdId}`),
+  cancel: (holdId) => request(`/holds/${holdId}`, { method: 'DELETE' }),
+  confirm: (holdId, idempotencyKey) =>
+    request(`/holds/${holdId}/confirm`, {
+      method: 'POST',
+      headers: {
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({ idempotency_key: idempotencyKey }),
+    }),
+};
+
+export const bookingsApi = {
+  getMyDashboard: () => request('/bookings/my'),
+  getById: (bookingId) => request(`/bookings/${bookingId}`),
+  cancel: (bookingId) =>
+    request(`/bookings/${bookingId}`, { method: 'DELETE' }),
+};
