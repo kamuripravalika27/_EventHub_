@@ -19,7 +19,7 @@ import CreateEventPage from './pages/CreateEventPage';
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <ToastProvider>
         <AuthProvider>
           <div className="app-shell">
