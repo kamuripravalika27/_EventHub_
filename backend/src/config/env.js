@@ -20,7 +20,7 @@ const env = {
     process.env.EXPIRY_WORKER_INTERVAL_MS || '5000',
     10
   ),
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: process.env.CLIENT_URL || 'http://localhost:5000',
 };
 
 module.exports = env;

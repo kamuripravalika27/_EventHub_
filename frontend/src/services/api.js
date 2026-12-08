@@ -83,7 +83,7 @@ async function request(path, options = {}) {
       !contentType.includes('application/json');
 
     const message = isMissingStaticBackend
-      ? 'Backend API is not connected to this static host. Deploy backend/ + PostgreSQL and set VITE_API_URL, or run locally at http://localhost:5173.'
+      ? 'Backend API is not connected to this static host. Deploy backend/ + PostgreSQL and set VITE_API_URL, or run locally at http://localhost:5000.'
       : payload.error || `Request failed with status ${res.status}`;
 
     const err = new Error(message);
