@@ -76,7 +76,7 @@ app.use('/api/bookings', bookingRoutes);
 app.use('/api', notFoundHandler);
 
 const frontendDistPath = path.resolve(__dirname, '../../frontend/dist');
-if (fs.existsSync(path.join(frontendDistPath, 'index.html'))) {
+if (!process.env.VERCEL && fs.existsSync(path.join(frontendDistPath, 'index.html'))) {
   app.use(express.static(frontendDistPath));
   app.get('*', (_req, res) => {
     res.sendFile(path.join(frontendDistPath, 'index.html'));
