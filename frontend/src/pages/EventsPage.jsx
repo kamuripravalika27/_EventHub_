@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Calendar, RotateCcw } from 'lucide-react';
-import { eventsApi } from '../services/api';
+import { Search, Calendar, RotateCcw, Link2 } from 'lucide-react';
+import { eventsApi, getCustomApiUrl, setCustomApiUrl } from '../services/api';
 import EventCard from '../components/EventCard';
 import { useToast } from '../context/ToastContext';
 
@@ -17,6 +17,7 @@ export default function EventsPage() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [backendUrlInput, setBackendUrlInput] = useState(() => getCustomApiUrl());
 
   const fetchEvents = useCallback(
     async (filters) => {
@@ -53,6 +54,19 @@ export default function EventsPage() {
     setDate('');
     setCategory('All');
     setSearchParams({});
+  };
+
+  const handleSaveBackendUrl = (e) => {
+    e.preventDefault();
+    try {
+      const saved = setCustomApiUrl(backendUrlInput);
+      toast.success(
+        saved ? `Connected to backend: ${saved}` : 'Cleared custom backend URL.'
+      );
+      fetchEvents({ search, date, category });
+    } catch (err) {
+      toast.error(err.message);
+    }
   };
 
   return (
@@ -119,6 +133,34 @@ export default function EventsPage() {
         <div className="empty-card">
           <h3>Unable to load events</h3>
           <p>{error}</p>
+          <form
+            onSubmit={handleSaveBackendUrl}
+            style={{
+              display: 'flex',
+              gap: '0.5rem',
+              justifyContent: 'center',
+              flexWrap: 'wrap',
+              maxWidth: '520px',
+              margin: '0 auto 1rem',
+            }}
+          >
+            <input
+              type="url"
+              placeholder="https://your-backend.onrender.com"
+              value={backendUrlInput}
+              onChange={(e) => setBackendUrlInput(e.target.value)}
+              style={{
+                flex: '1 1 260px',
+                padding: '0.55rem 0.85rem',
+                border: '1px solid var(--border-strong)',
+                borderRadius: 'var(--radius-sm)',
+              }}
+              aria-label="Backend API URL"
+            />
+            <button type="submit" className="btn btn-secondary btn-sm">
+              <Link2 size={14} /> Connect Backend
+            </button>
+          </form>
           <button
             type="button"
             className="btn btn-primary"

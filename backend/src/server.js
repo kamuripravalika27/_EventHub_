@@ -11,6 +11,10 @@ let server = null;
 async function startServer() {
   try {
     await bootstrapDatabase();
+    if (process.env.AUTO_SEED === 'true') {
+      const { seed } = require('./config/seed');
+      await seed();
+    }
     startHoldExpiryWorker();
 
     server = app.listen(env.port, () => {

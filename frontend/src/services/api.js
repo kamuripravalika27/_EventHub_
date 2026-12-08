@@ -1,4 +1,33 @@
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const STORAGE_API_KEY = 'eventhub_custom_api_url';
+
+export function normalizeApiUrl(rawUrl) {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return '';
+  const parsed = new URL(trimmed);
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new Error('Backend URL must start with http:// or https://');
+  }
+  const clean = parsed.toString().replace(/\/+$/, '');
+  return clean.endsWith('/api') ? clean : `${clean}/api`;
+}
+
+export function getCustomApiUrl() {
+  return localStorage.getItem(STORAGE_API_KEY) || '';
+}
+
+export function setCustomApiUrl(rawUrl) {
+  const normalized = normalizeApiUrl(rawUrl);
+  if (normalized) {
+    localStorage.setItem(STORAGE_API_KEY, normalized);
+  } else {
+    localStorage.removeItem(STORAGE_API_KEY);
+  }
+  return normalized;
+}
+
+export function getApiBase() {
+  return getCustomApiUrl() || import.meta.env.VITE_API_URL || '/api';
+}
 
 export function getStoredToken() {
   return localStorage.getItem('eventhub_token');
@@ -26,6 +55,7 @@ export function getOrCreateHoldIdempotencyKey(holdId) {
 }
 
 async function request(path, options = {}) {
+  const apiBase = getApiBase();
   const token = getStoredToken();
   const headers = {
     'Content-Type': 'application/json',
@@ -36,7 +66,7 @@ async function request(path, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${apiBase}${path}`, {
     ...options,
     headers,
   });
@@ -49,7 +79,7 @@ async function request(path, options = {}) {
   if (!res.ok) {
     const isMissingStaticBackend =
       res.status === 404 &&
-      API_BASE === '/api' &&
+      apiBase === '/api' &&
       !contentType.includes('application/json');
 
     const message = isMissingStaticBackend
@@ -59,6 +89,7 @@ async function request(path, options = {}) {
     const err = new Error(message);
     err.status = res.status;
     err.details = payload.details;
+    err.isMissingStaticBackend = isMissingStaticBackend;
     throw err;
   }
   return payload;

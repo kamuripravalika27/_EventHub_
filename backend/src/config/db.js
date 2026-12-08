@@ -4,8 +4,13 @@ const env = require('./env');
 let pool = null;
 
 function createPool(connectionString = env.databaseUrl) {
+  const isLocalDb =
+    connectionString.includes('localhost') ||
+    connectionString.includes('127.0.0.1');
+
   return new Pool({
     connectionString,
+    ...(isLocalDb ? {} : { ssl: { rejectUnauthorized: false } }),
     max: 20,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000,

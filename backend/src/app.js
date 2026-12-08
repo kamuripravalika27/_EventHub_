@@ -19,9 +19,32 @@ app.use(
     contentSecurityPolicy: false,
   })
 );
+const allowedOrigins = String(env.clientUrl || '')
+  .split(',')
+  .map((entry) => entry.trim())
+  .filter(Boolean)
+  .map((entry) => {
+    if (entry === '*') return '*';
+    try {
+      return new URL(entry).origin;
+    } catch {
+      return entry.replace(/\/+$/, '');
+    }
+  });
+
 app.use(
   cors({
-    origin: env.nodeEnv === 'development' ? true : env.clientUrl,
+    origin(origin, callback) {
+      if (
+        !origin ||
+        env.nodeEnv === 'development' ||
+        allowedOrigins.includes('*') ||
+        allowedOrigins.includes(origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error(`CORS blocked for origin: ${origin}`));
+    },
     credentials: true,
   })
 );
