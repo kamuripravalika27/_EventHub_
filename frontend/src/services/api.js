@@ -41,9 +41,22 @@ async function request(path, options = {}) {
     headers,
   });
 
-  const payload = await res.json().catch(() => ({}));
+  const contentType = res.headers.get('content-type') || '';
+  const payload = contentType.includes('application/json')
+    ? await res.json().catch(() => ({}))
+    : {};
+
   if (!res.ok) {
-    const err = new Error(payload.error || `Request failed with status ${res.status}`);
+    const isMissingStaticBackend =
+      res.status === 404 &&
+      API_BASE === '/api' &&
+      !contentType.includes('application/json');
+
+    const message = isMissingStaticBackend
+      ? 'Backend API is not connected to this static host. Deploy backend/ + PostgreSQL and set VITE_API_URL, or run locally at http://localhost:5173.'
+      : payload.error || `Request failed with status ${res.status}`;
+
+    const err = new Error(message);
     err.status = res.status;
     err.details = payload.details;
     throw err;

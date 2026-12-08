@@ -16,14 +16,17 @@ export default function EventsPage() {
   const [category, setCategory] = useState(searchParams.get('category') || 'All');
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const fetchEvents = useCallback(
     async (filters) => {
       setLoading(true);
+      setError('');
       try {
         const res = await eventsApi.list(filters);
         setEvents(res.data.events || []);
       } catch (err) {
+        setError(err.message);
         toast.error(err.message);
       } finally {
         setLoading(false);
@@ -111,6 +114,18 @@ export default function EventsPage() {
         <div className="page-loading">
           <div className="spinner" />
           <p>Loading live seat availability...</p>
+        </div>
+      ) : error ? (
+        <div className="empty-card">
+          <h3>Unable to load events</h3>
+          <p>{error}</p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => fetchEvents({ search, date, category })}
+          >
+            Try Again
+          </button>
         </div>
       ) : events.length === 0 ? (
         <div className="empty-card">

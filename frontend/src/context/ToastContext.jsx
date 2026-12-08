@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 const ToastContext = createContext(null);
 
@@ -12,7 +12,13 @@ export function ToastProvider({ children }) {
   const addToast = useCallback(
     (message, type = 'info', duration = 4200) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => [...prev, { id, message, type }]);
+      setToasts((prev) => {
+        // Prevent flooding identical active error/info toasts
+        if (prev.some((t) => t.message === message && t.type === type)) {
+          return prev;
+        }
+        return [...prev, { id, message, type }];
+      });
       if (duration > 0) {
         setTimeout(() => removeToast(id), duration);
       }
@@ -21,14 +27,22 @@ export function ToastProvider({ children }) {
     [removeToast]
   );
 
-  const toast = {
-    success: (msg) => addToast(msg, 'success'),
-    error: (msg) => addToast(msg, 'error', 5500),
-    info: (msg) => addToast(msg, 'info'),
-  };
+  const toast = useMemo(
+    () => ({
+      success: (msg) => addToast(msg, 'success'),
+      error: (msg) => addToast(msg, 'error', 5500),
+      info: (msg) => addToast(msg, 'info'),
+    }),
+    [addToast]
+  );
+
+  const value = useMemo(
+    () => ({ toasts, toast, removeToast }),
+    [toasts, toast, removeToast]
+  );
 
   return (
-    <ToastContext.Provider value={{ toasts, toast, removeToast }}>
+    <ToastContext.Provider value={value}>
       {children}
     </ToastContext.Provider>
   );
